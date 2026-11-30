@@ -1,5 +1,8 @@
 .env
 .session.json
+.session-key
+secrets/
 node_modules/
 dist/
 *.key
+.DS_Store

@@ -1,1 +1,8 @@
-{"dependencies":{"@altananetwork/sdk":"^0.1.0","viem":"^2.21.0"},"description":"BriefPay: a capped research agent on Celo mainnet that pays its own way over x402 from an Altana session-key wallet.","devDependencies":{"tsx":"^4.19.0","typescript":"^5.6.0"},"engines":{"node":">=22"},"license":"MIT","name":"briefpay-agent","private":true,"scripts":{"brief":"tsx src/agent.ts","provision":"tsx src/provision.ts","test":"node --test test/guard.test.mjs"},"type":"module","version":"0.1.0"}
+{"dependencies":{"@altananetwork/sdk":"^1.2.0","ox":"^1.9.1","viem":"^2.58.8"},"description":"BriefPay: a capped research agent on Celo mainnet that pays its own way over x402 from an Altana session-key wallet.","devDependencies":{"@types/node":"^26.6.11","tsx":"^4.23.15","typescript":"^5.6.3"},"engines":{"node":">=22"},"license":"MIT","name":"briefpay-agent","private":true,"scripts": {
+    "brief": "tsx src/agent.ts",
+    "provision": "tsx src/provision.ts",
+    "register": "tsx src/register.ts",
+    "revoke": "tsx src/provision.ts --revoke",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test test/*.test.mjs"
+  },"type":"module","version":"0.1.0"}
