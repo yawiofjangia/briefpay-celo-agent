@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>BriefPay — morning brief + policy audit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --ink: #1a1f16;
+    --muted: #5c664f;
+    --paper: #f4f0e6;
+    --accent: #2f6b4f;
+    --line: #d5ceb8;
+    --warn: #8a4b2e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    font-family: "IBM Plex Sans", system-ui, sans-serif;
+    background:
+      radial-gradient(900px 480px at 90% 0%, rgba(47,107,79,.12), transparent 60%),
+      linear-gradient(165deg, #f8f4ea, #ebe4d4 55%, #e2ebe3);
+    min-height: 100vh;
+  }
+  header {
+    padding: 2.75rem 1.25rem 1.25rem;
+    max-width: 52rem;
+    margin: 0 auto;
+  }
+  .brand {
+    font-size: .8rem;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 600;
+    margin-bottom: .5rem;
+  }
+  h1 {
+    font-family: "Fraunces", Georgia, serif;
+    font-weight: 600;
+    font-size: clamp(2rem, 5vw, 2.75rem);
+    letter-spacing: -0.02em;
+    margin: 0 0 .6rem;
+    line-height: 1.1;
+  }
+  .lede {
+    color: var(--muted);
+    max-width: 36rem;
+    line-height: 1.5;
+    margin: 0;
+  }
+  main {
+    max-width: 52rem;
+    margin: 0 auto;
+    padding: 0 1.25rem 4rem;
+    display: grid;
+    gap: 2rem;
+  }
+  section h2 {
+    font-family: "Fraunces", Georgia, serif;
+    font-size: 1.35rem;
+    margin: 0 0 .75rem;
+    font-weight: 600;
+  }
+  .brief {
+    border-top: 1px solid var(--line);
+    padding-top: 1rem;
+    white-space: pre-wrap;
+    font-size: .98rem;
+    line-height: 1.55;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .88rem;
+  }
+  th, td {
+    text-align: left;
+    padding: .65rem .4rem;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  th { color: var(--muted); font-weight: 600; font-size: .75rem; letter-spacing: .04em; text-transform: uppercase; }
+  code, .mono {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: .78em;
+    word-break: break-all;
+  }
+  .empty { color: var(--muted); font-style: italic; }
+  .pill {
+    display: inline-block;
+    font-size: .72rem;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--warn);
+    border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent);
+    padding: .15rem .45rem;
+    margin-left: .4rem;
+  }
+  footer {
+    max-width: 52rem;
+    margin: 0 auto;
+    padding: 0 1.25rem 3rem;
+    color: var(--muted);
+    font-size: .85rem;
+  }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+  <header>
+    <div class="brand">BriefPay · Track 4 · Celo</div>
+    <h1>Morning brief + policy audit</h1>
+    <p class="lede">
+      An agent that pays for its own research — never more than 0.10&nbsp;USD₮ a day,
+      never outside the allowlist, cut off in one transaction. Named user: Yongze Jiang.
+    </p>
+  </header>
+  <main>
+    <section>
+      <h2>Latest brief</h2>
+      <div id="brief" class="brief empty">Loading…</div>
+    </section>
+    <section>
+      <h2>Payment ↔ policy audit log</h2>
+      <div id="log-wrap"><p class="empty">Loading…</p></div>
+    </section>
+  </main>
+  <footer>
+    Repo: <a href="https://github.com/yawiofjangia/briefpay-celo-agent">briefpay-celo-agent</a>
+    · Attribution <span class="mono">celo_4cc089217227</span>
+    · ERC-8004 agentURI = <span class="mono">agent.json</span> on main
+  </footer>
+<script>
+async function load() {
+  const briefEl = document.getElementById("brief");
+  const logWrap = document.getElementById("log-wrap");
+  try {
+    const briefRes = await fetch("./latest-brief.md", { cache: "no-store" });
+    if (briefRes.ok) {
+      briefEl.classList.remove("empty");
+      briefEl.textContent = await briefRes.text();
+    } else {
+      briefEl.textContent = "No brief yet — run npm run brief -- --dry-run";
+    }
+  } catch (e) {
+    briefEl.textContent = "Could not load latest-brief.md";
+  }
+  try {
+    const logRes = await fetch("./activity-log.json", { cache: "no-store" });
+    if (!logRes.ok) throw new Error("missing");
+    const entries = await logRes.json();
+    if (!entries.length) {
+      logWrap.innerHTML = '<p class="empty">No payments logged yet.</p>';
+      return;
+    }
+    const rows = entries.slice().reverse().map(e => {
+      const mode = e.mode === "dry-run" ? '<span class="pill">dry-run</span>' : "";
+      return `<tr>
+        <td>${escapeHtml(e.atIso || "")}${mode}</td>
+        <td>${escapeHtml(e.action || "")}</td>
+        <td>${escapeHtml(e.amount || "")}</td>
+        <td class="mono">${escapeHtml(e.policyNote || "")}</td>
+        <td class="mono">${escapeHtml(e.txHash || "")}</td>
+      </tr>`;
+    }).join("");
+    logWrap.innerHTML = `<table>
+      <thead><tr><th>When</th><th>Action</th><th>Amount</th><th>Policy</th><th>Tx</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+  } catch (e) {
+    logWrap.innerHTML = '<p class="empty">No activity-log.json yet.</p>';
+  }
+}
+function escapeHtml(s) {
+  return String(s)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+load();
+</script>
+</body>
+</html>

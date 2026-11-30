@@ -10,45 +10,67 @@ Named user: **Yongze Jiang (John / qingshanfeihu)**, a solo operator who needs a
 
 Every morning the agent:
 
-1. Acts from a non-custodial **Altana smart agentic wallet** on Celo mainnet under a **session key** its owner granted: spend cap 0.10 USD₮/day, contract allowlist (USD₮ + Celo x402 / buy service contracts), 7-day expiry — enforced onchain by the Altana Keystore, revocable in one transaction.
+1. Acts from a non-custodial **Altana smart agentic wallet** on Celo mainnet under a **session key** its owner granted: spend cap 0.10 USD₮/day, contract allowlist (USD₮ + Permit2 / x402 rail), 7-day expiry — enforced onchain by the Altana Keystore, revocable in one transaction.
 2. Pays per request over **x402** inside that cap for 2–3 data services, checking the remaining cap in a local guard before every payment.
-3. Compiles a one-page brief (CELO price, Textile FX indicative USD₮ → cNGN / USD₮ → wBRL rates, gas conditions), each figure sourced to the paid call that produced it.
+3. Compiles a one-page brief (CELO price, indicative USD₮ → cNGN / USD₮ → wBRL corridor rates, gas conditions), each figure sourced to the paid call that produced it.
 4. Logs every payment next to the policy line that allowed it, with tagged transaction hashes.
 
 The agent holds only the session key — never the owner's admin key. Over-cap and off-allowlist attempts revert onchain; the demo shows both, plus a one-transaction revoke.
 
 ## Identity & attribution
 
-- Agent registered on **ERC-8004** (required in every track) — agent ID and 8004scan link to be added after registration.
-- Every counted transaction carries the hackathon **attribution tag** (ERC-8021), wired in before the first transaction.
+- Agent metadata: [`agent.json`](./agent.json) (ERC-8004 registration-v1) — registered via `npm run register` on Identity Registry `0x8004A169FB4a3325136EB29fA0ceB6D2e539a432`.
+- Every counted transaction carries ERC-8021 Schema 0 code **`celo_4cc089217227`** via the central helper in `src/tx.ts` (and Altana `appCode` for session txs). x402 settlements are the Loops FAQ exception (PayTo attribution).
 - Network: Celo mainnet, chain ID 42220.
+
+## Live app
+
+Static page (latest brief + payment↔policy audit log):
+
+- GitHub Pages target: `docs/` → after Pages is enabled, `https://yawiofjangia.github.io/briefpay-celo-agent/`
+- Local preview: open `docs/index.html` after a dry-run brief.
 
 ## How to run
 
-Prerequisites: Node.js 22+, a Celo mainnet wallet funded with a small amount of CELO / USD₮ (hackathon faucets: CELO code `PM2M4C`, USD₮ code `QXO4ND` on app.faucetdrops.io).
+Prerequisites: Node.js 22+. Project keypair at `../celo-wallet.json` (or `CELO_KEYPAIR_PATH`). **Do not commit keys.**
 
 ```bash
 npm install
-cp .env.example .env   # fill in locally — never commit a real key
-npm run provision      # owner side: create Altana wallet + grant session (cap / allowlist / expiry)
-npm run brief          # agent side: guard check -> paid x402 calls -> compile today's brief
-npm test               # guard unit tests (cap / allowlist / expiry)
+cp .env.example .env          # optional overrides
+npm test                      # guard + attribution + policy tests
+npm run typecheck
+
+npm run provision -- --dry-run
+npm run register  -- --dry-run
+npm run brief     -- --dry-run
+npm run revoke    -- --dry-run   # after a live provision
 ```
 
-Briefs land in `briefs/`, the public activity log in `activity-log.md`.
+Live commands (Muse only, after review — needs CELO for gas/relay fees; USD₮ on the Altana wallet for x402):
+
+```bash
+npm run provision
+npm run register
+npm run brief
+npm run revoke
+```
+
+Briefs land in `briefs/` and `docs/latest-brief.md`; the public activity log is `activity-log.md` + `docs/activity-log.json`.
+
+Full runbook + self-critique: [`BUILD-NOTES.md`](./BUILD-NOTES.md).
 
 ## Layout
 
-- `src/provision.ts` — owner-side wallet + session grant
+- `src/tx.ts` — **only** path that sends counted txs (always appends ERC-8021 suffix)
+- `src/attribution.ts` / `src/constants.ts` — tag + chain constants
+- `src/provision.ts` — owner-side Altana wallet + session grant / revoke
+- `src/register.ts` — ERC-8004 `register(agentURI)`
 - `src/guard.ts` — pre-flight policy checks before every payment
-- `src/agent.ts` — the daily run loop
-- `src/brief.ts` — brief rendering
-- `src/log.ts` — public activity log
-- `test/` — guard tests
-
-## Status
-
-Scaffold (29 Nov). Build plan and judging-criteria mapping: see `../PREP.md` in the parent project folder.
+- `src/x402-buy.ts` — isolated x402 payment step (+ dry-run)
+- `src/services.ts` — data services + free fallbacks (documented swaps)
+- `src/agent.ts` / `src/brief.ts` / `src/log.ts` — daily loop, brief, audit log
+- `docs/` — live-app surface
+- `test/` — unit tests
 
 ## License
 

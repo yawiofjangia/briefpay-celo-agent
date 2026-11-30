@@ -1,0 +1,28 @@
+{
+  "type": "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
+  "name": "BriefPay",
+  "description": "A research agent that pays its own way on Celo mainnet from a non-custodial Altana smart agentic wallet, under a session key its owner granted: a 0.10 USD₮ daily spend cap, an allowlist limited to the USD₮ token and x402/Permit2 contracts, and a 7-day expiry — enforced onchain and revocable in one transaction. Each morning it buys 2–3 per-request data services over x402 inside that cap and compiles a one-page brief (CELO price, Textile FX indicative USD₮→cNGN and USD₮→wBRL corridor rates, Celo gas conditions) for its named user Yongze Jiang. Every payment is logged publicly next to the policy line that allowed it.",
+  "image": "",
+  "services": [
+    {
+      "name": "morning-brief",
+      "endpoint": "https://yawiofjangia.github.io/briefpay-celo-agent/"
+    },
+    {
+      "name": "activity-log",
+      "endpoint": "https://yawiofjangia.github.io/briefpay-celo-agent/activity-log.json"
+    }
+  ],
+  "x402Support": true,
+  "active": true,
+  "registrations": [],
+  "supportedTrust": [],
+  "wallet": {
+    "address": "0x01f2Cc7d920b6062C22Be966A5c93FA5D6AF63C9",
+    "chainId": 42220,
+    "chain": "celo"
+  },
+  "attribution": {
+    "erc8021": "celo_4cc089217227"
+  }
+}
