@@ -1,20 +1,24 @@
 // brief.ts — renders the one-page morning brief for the named user.
-// Every figure cites the paid call that produced it.
+// Every figure cites whether it settled onchain or was a free fetch.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
+import { citeBriefPayment } from "./settlement.js";
 
 export interface BriefDatum {
   label: string;
   value: string;
   sourceService: string;
   pricePaid: string;
-  txHash: string;
+  /** Real settlement hash, dry-run synthetic hash, or null when free (no settlement). */
+  txHash: string | null;
+  /** True only when a live x402 payment response header was present. */
+  settled: boolean;
 }
 
 export function renderBrief(dateIso: string, data: readonly BriefDatum[]): string {
   const lines = data.map(
     (d) =>
-      `- **${d.label}:** ${d.value} _(source: ${d.sourceService}, paid ${d.pricePaid}, tx ${d.txHash})_`,
+      `- **${d.label}:** ${d.value} _(source: ${d.sourceService}, ${citeBriefPayment(d)})_`,
   );
   return [
     `# Celo morning brief — ${dateIso}`,
@@ -38,12 +42,13 @@ export function renderBrief(dateIso: string, data: readonly BriefDatum[]): strin
 
 export function renderBriefHtml(dateIso: string, data: readonly BriefDatum[]): string {
   const items = data
-    .map(
-      (d) =>
+    .map((d) => {
+      const cite = citeBriefPayment(d);
+      return (
         `<li><strong>${escapeHtml(d.label)}:</strong> ${escapeHtml(d.value)}` +
-        `<span class="src"> — ${escapeHtml(d.sourceService)}, paid ${escapeHtml(d.pricePaid)}, ` +
-        `tx <code>${escapeHtml(d.txHash)}</code></span></li>`,
-    )
+        `<span class="src"> — ${escapeHtml(d.sourceService)}, ${escapeHtml(cite)}</span></li>`
+      );
+    })
     .join("\n");
   return `<!DOCTYPE html>
 <html lang="en">

@@ -125,7 +125,10 @@
       <div id="brief" class="brief empty">Loading…</div>
     </section>
     <section>
-      <h2>Payment ↔ policy audit log</h2>
+      <h2>Fetch / payment ↔ policy audit log</h2>
+      <p class="lede" style="margin-bottom:1rem">
+        Settled x402 buys show a real tx. Free-endpoint fetches (HTTP 200, no 402) are amount&nbsp;0 / tx&nbsp;none.
+      </p>
       <div id="log-wrap"><p class="empty">Loading…</p></div>
     </section>
   </main>
@@ -158,13 +161,21 @@ async function load() {
       return;
     }
     const rows = entries.slice().reverse().map(e => {
-      const mode = e.mode === "dry-run" ? '<span class="pill">dry-run</span>' : "";
+      const isFree =
+        e.txHash == null ||
+        e.txHash === "" ||
+        String(e.action || "").startsWith("data fetch:");
+      let mode = "";
+      if (e.mode === "dry-run") mode = '<span class="pill">dry-run</span>';
+      else if (isFree) mode = '<span class="pill">free</span>';
+      else if (e.mode === "live") mode = '<span class="pill" style="color:var(--accent);border-color:color-mix(in srgb, var(--accent) 40%, transparent)">settled</span>';
+      const tx = e.txHash == null || e.txHash === "" ? "none" : e.txHash;
       return `<tr>
         <td>${escapeHtml(e.atIso || "")}${mode}</td>
         <td>${escapeHtml(e.action || "")}</td>
         <td>${escapeHtml(e.amount || "")}</td>
         <td class="mono">${escapeHtml(e.policyNote || "")}</td>
-        <td class="mono">${escapeHtml(e.txHash || "")}</td>
+        <td class="mono">${escapeHtml(tx)}</td>
       </tr>`;
     }).join("");
     logWrap.innerHTML = `<table>

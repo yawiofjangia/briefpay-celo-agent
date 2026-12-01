@@ -4,5 +4,5 @@
     "register": "tsx src/register.ts",
     "revoke": "tsx src/provision.ts --revoke",
     "typecheck": "tsc --noEmit",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --import tsx --test test/*.test.mjs"
   },"type":"module","version":"0.1.0"}

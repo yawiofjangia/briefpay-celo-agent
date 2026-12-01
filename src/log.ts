@@ -1,6 +1,6 @@
-// log.ts — public activity log: every payment next to the policy line that
-// allowed it (cap left, allowlist hit, expiry), so a judge can verify the
-// run from onchain data alone.
+// log.ts — public activity log: every fetch/payment next to the policy line
+// that gated it (cap left, allowlist hit, expiry). Settled buys carry a real
+// txHash; free-endpoint fetches use amount 0 and txHash null ("none" in md).
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 
@@ -9,14 +9,16 @@ export interface ActivityEntry {
   action: string;
   amount: string;
   policyNote: string;
-  txHash: string;
+  /** Real / dry-run synthetic hash, or null when free (no settlement). */
+  txHash: string | null;
   /** dry-run | live */
   mode?: "dry-run" | "live";
   service?: string;
 }
 
 export function formatEntry(e: ActivityEntry): string {
-  return `| ${e.atIso} | ${e.action} | ${e.amount} | ${e.policyNote} | ${e.txHash} |`;
+  const tx = e.txHash == null ? "none" : e.txHash;
+  return `| ${e.atIso} | ${e.action} | ${e.amount} | ${e.policyNote} | ${tx} |`;
 }
 
 const MD_HEADER =
@@ -50,7 +52,8 @@ export function appendActivity(entry: ActivityEntry): void {
   if (!existsSync(md)) {
     writeFileSync(
       md,
-      `# BriefPay activity log\n\nEvery payment next to the policy line that allowed it.\n\n${MD_HEADER}`,
+      `# BriefPay activity log\n\nEvery fetch/payment next to the policy that gated it. ` +
+        `Settled x402 buys have a real tx; free-endpoint fetches are amount 0 / tx none.\n\n${MD_HEADER}`,
     );
   }
   appendFileSync(md, formatEntry(entry) + "\n");

@@ -6,6 +6,12 @@
  * carry ERC-8021 calldata tags — attribution for those is via PayTo. BriefPay
  * is a buyer; we never broadcast settlement ourselves.
  *
+ * Honesty rule: a live entry may claim a settled payment (real txHash,
+ * cap debit) ONLY when an x-payment-response header is present. Free
+ * endpoints that return HTTP 200 with no 402 challenge are logged as data
+ * fetches (amount 0, txHash null). Plain RPC services (celo_gas) never
+ * attempt x402 — they use the same eth_gasPrice path as dry-run.
+ *
  * Dry-run / unfunded path: guard-check the payment intent against the local
  * policy view, record a synthetic payment hash, then fetch the free equivalent
  * body. A live run needs only a funded USD₮ balance on the Altana wallet.
@@ -30,6 +36,12 @@ import {
   type DataService,
   type ServiceId,
 } from "./services.js";
+import {
+  FREE_ENDPOINT_NOTE,
+  activityAction,
+  classifyLiveFetch,
+  sourceServiceLabel,
+} from "./settlement.js";
 import { appendActivity } from "./log.js";
 import type { BriefDatum } from "./brief.js";
 
@@ -57,6 +69,7 @@ function serviceById(id: ServiceId): DataService {
 /**
  * Pay for one data service (or dry-run the payment) and return a brief datum.
  * Cap bookkeeping is local; onchain Keystore remains source of truth on live.
+ * Live free / plain-RPC fetches do not debit the daily cap.
  */
 export async function buyDatum(opts: {
   session: Session | null;
@@ -70,6 +83,8 @@ export async function buyDatum(opts: {
   const amount = service.estimatedCostSmallest;
 
   // Payment intent targets Permit2 — the x402 permit2 rail the session allowlists.
+  // Guard still runs for every service (including plain/free) so expiry/allowlist
+  // refuse the session flow before any fetch.
   const intent = { to: PERMIT2_ADDRESS as string, amountSmallestUnit: amount };
   const guard = checkPayment(opts.policy, intent, now);
   if (!guard.ok) {
@@ -85,15 +100,24 @@ export async function buyDatum(opts: {
   });
 
   let body: string;
-  let txHash: string;
+  let txHash: string | null;
   let mode: "dry-run" | "live";
   let pricePaid = formatUsdt(amount);
+  let settled = false;
 
   if (opts.dryRun || !opts.session) {
     // --- PAYMENT STEP (isolated, dry) ---
     txHash = `dry-run:x402:${service.id}:${now}`;
     mode = "dry-run";
+    settled = false;
     // --- DATA STEP (free equivalent) ---
+    body = await fetchFree(service);
+  } else if (service.plainFetch) {
+    // --- DATA STEP only (plain RPC / free read — never x402) ---
+    mode = "live";
+    settled = false;
+    txHash = null;
+    pricePaid = formatUsdt(0n);
     body = await fetchFree(service);
   } else {
     // --- PAYMENT STEP (live x402) ---
@@ -104,33 +128,45 @@ export async function buyDatum(opts: {
       chainId: CELO.chainId,
     });
     if (!res.ok) {
-      // Fall back to free data but still fail the payment narrative clearly.
       const errText = await res.text().catch(() => "");
       throw new Error(
         `x402 fetch failed HTTP ${res.status} for ${service.x402Url}: ${errText.slice(0, 200)}`,
       );
     }
     body = await res.text();
-    txHash =
-      res.headers.get("x-payment-response") ??
-      res.headers.get("X-PAYMENT-RESPONSE") ??
-      `x402:${service.id}:${res.headers.get("x-request-id") ?? now}`;
     mode = "live";
-    const paidHeader = res.headers.get("x-payment-amount");
-    if (paidHeader) pricePaid = paidHeader;
+    const live = classifyLiveFetch(res.headers);
+    if (live.kind === "settled") {
+      settled = true;
+      txHash = live.txHash;
+      const paidHeader = res.headers.get("x-payment-amount");
+      if (paidHeader) pricePaid = paidHeader;
+    } else {
+      // Free endpoint answered HTTP 200 with no 402 challenge / payment header.
+      settled = false;
+      txHash = null;
+      pricePaid = formatUsdt(0n);
+    }
   }
 
-  const parsed = service.parse(body);
+  // Debit local cap only for dry-run narrative or a real live settlement.
+  const debitCap = mode === "dry-run" || settled;
   const nextPolicy: PolicyView = {
     ...opts.policy,
-    capLeftTodaySmallestUnit: opts.policy.capLeftTodaySmallestUnit - amount,
+    capLeftTodaySmallestUnit: debitCap
+      ? opts.policy.capLeftTodaySmallestUnit - amount
+      : opts.policy.capLeftTodaySmallestUnit,
   };
+
+  const dryRun = mode === "dry-run";
+  const policyNote =
+    mode === "live" && !settled ? `${note}; ${FREE_ENDPOINT_NOTE}` : note;
 
   appendActivity({
     atIso: new Date(now * 1000).toISOString(),
-    action: `x402 buy:${service.id}`,
+    action: activityAction(service.id, { dryRun, settled }),
     amount: pricePaid,
-    policyNote: note,
+    policyNote,
     txHash,
     mode,
     service: service.id,
@@ -141,10 +177,11 @@ export async function buyDatum(opts: {
     policy: nextPolicy,
     datum: {
       label: service.label,
-      value: parsed.value,
-      sourceService: `${service.id}${mode === "dry-run" ? " (free fallback; payment dry-run)" : " (x402)"}`,
+      value: service.parse(body).value,
+      sourceService: sourceServiceLabel(service.id, { dryRun, settled }),
       pricePaid,
       txHash,
+      settled,
     },
   };
 }

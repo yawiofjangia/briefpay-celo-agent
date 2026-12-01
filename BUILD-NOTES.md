@@ -123,3 +123,14 @@ npm run typecheck
 
 - Fetched CELO price, corridor indicative rates, gas
 - Wrote `briefs/YYYY-MM-DD.md`, `docs/latest-brief.md`, activity log with dry-run payment rows + policy notes
+
+---
+
+## Brief honesty fix (2026-12-01)
+
+Two defects from the first live `npm run brief` run:
+
+1. **`celo_gas` crashed with HTTP 405** — `x402Url` pointed at `https://forno.celo.org`, and Altana `fetchWithX402` treated it as an x402 resource. Forno is plain JSON-RPC and rejects that fetch. **Fix:** mark `celo_gas` as `plainFetch: true` and always read `eth_gasPrice` via the same POST path as dry-run/`fetchFree` (never `fetchWithX402`).
+2. **Activity log overstated payments** — CoinGecko / DefiLlama returned HTTP 200 with no 402 challenge, yet the log recorded live “buys” with pseudo hashes `x402:<service>:<timestamp>` and decremented the local daily-cap bookkeeping. **Fix:** settle only when `x-payment-response` is present. Otherwise log `data fetch:<service>`, amount `0 USD₮`, `txHash: null` (“none” in the markdown log), mode `live`, and append `free endpoint — no settlement` to the policy note — **no cap debit**. Brief citations use the same distinction (`x402 settled` vs free note).
+
+Also corrected the two dishonest 2026-12-01 live rows already in `docs/activity-log.json` / `activity-log.md` to the free-fetch shape (cap left restored; no pseudo tx). Dry-run narrative (synthetic hashes + estimated amounts + local cap debit) is unchanged. Tests: `test/settlement.test.mjs` (`npm test` now loads TS via `tsx`).

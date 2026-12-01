@@ -25,6 +25,11 @@ export interface DataService {
   x402Url: string;
   /** Free equivalent used in dry-run / when x402 is unreachable. */
   freeUrl: string;
+  /**
+   * When true, live mode skips x402 entirely and uses the free/RPC path
+   * (e.g. forno eth_gasPrice — not an x402 seller).
+   */
+  plainFetch?: boolean;
   /** Estimated micro-payment for dry-run audit lines (USD₮ smallest units). */
   estimatedCostSmallest: bigint;
   parse: (body: string) => { value: string; detail?: string };
@@ -103,9 +108,11 @@ export const SERVICES: readonly DataService[] = [
   {
     id: "celo_gas",
     label: "Celo gas price",
+    // forno is a JSON-RPC endpoint, not an x402 seller — never fetchWithX402 it.
     x402Url: process.env.X402_GAS_URL ?? rpcUrl(),
     freeUrl: rpcUrl(),
-    estimatedCostSmallest: 5_000n, // 0.005 USD₮
+    plainFetch: true,
+    estimatedCostSmallest: 5_000n, // 0.005 USD₮ (dry-run narrative only)
     parse(body) {
       // JSON-RPC response or raw hex
       let hex = body.trim();
