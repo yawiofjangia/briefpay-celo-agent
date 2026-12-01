@@ -10,7 +10,7 @@ export const CELO_RPC_URL_DEFAULT = "https://forno.celo.org" as const;
 
 /** Project owner / payout EOA (dedicated hackathon wallet). */
 export const OWNER_ADDRESS =
-  "0x01f2Cc7d920b6062C22Be966A5c93FA5D6AF63C9" as Address;
+  "0xAd80707A9Fc2d38C6232119151D08C6f0061587e" as Address;
 
 /** Celo mainnet USD₮ (6 decimals). */
 export const USDT_ADDRESS =
