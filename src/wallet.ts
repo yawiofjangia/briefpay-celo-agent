@@ -1,5 +1,5 @@
 // Load the project owner keypair. Never print, log, or commit the private key.
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Address, Hex } from "viem";
@@ -14,8 +14,12 @@ export interface ProjectKeypair {
 
 function defaultKeypairPath(): string {
   if (process.env.CELO_KEYPAIR_PATH) return resolve(process.env.CELO_KEYPAIR_PATH);
-  // repo/src → ../../celo-wallet.json (sibling of repo/)
-  return resolve(dirname(fileURLToPath(import.meta.url)), "../../celo-wallet.json");
+  // repo/src → ../../celo-wallet-v2.json (sibling of repo/; v2 is the live
+  // wallet — the v1 wallet's nonce poisoned the Altana relay auth check).
+  const here = dirname(fileURLToPath(import.meta.url));
+  const v2 = resolve(here, "../../celo-wallet-v2.json");
+  if (existsSync(v2)) return v2;
+  return resolve(here, "../../celo-wallet.json");
 }
 
 /**
