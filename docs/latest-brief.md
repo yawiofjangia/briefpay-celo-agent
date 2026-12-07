@@ -1,4 +1,4 @@
-# Celo morning brief — 2026-12-01T01:49:05.000Z
+# Celo morning brief — 2026-12-07T00:49:38.000Z
 
 Named user: **Yongze Jiang** (John / qingshanfeihu)
 
@@ -6,9 +6,9 @@ Value prop: an agent that pays for its own research, but never more than **0.10 
 
 ## Figures
 
-- **CELO / USD:** $0.058929 _(source: celo_price (free fallback; payment dry-run), paid 0.01 USD₮, tx dry-run:x402:celo_price:1796089745)_
-- **USD₮ → cNGN / wBRL (indicative):** 1 USD₮ ≈ 1451.20 cNGN · 5.5908 wBRL _(source: corridor_fx (free fallback; payment dry-run), paid 0.015 USD₮, tx dry-run:x402:corridor_fx:1796089745)_
-- **Celo gas price:** 202.5000 gwei _(source: celo_gas (free fallback; payment dry-run), paid 0.005 USD₮, tx dry-run:x402:celo_gas:1796089745)_
+- **CELO / USD:** $0.048586202953372806 _(source: celo_price (free endpoint — no settlement), paid 0 — free endpoint — no settlement)_
+- **USD₮ → cNGN / wBRL (indicative):** 1 USD₮ ≈ 1445.40 cNGN · 5.8645 wBRL _(source: corridor_fx (free endpoint — no settlement), paid 0 — free endpoint — no settlement)_
+- **Celo gas price:** 202.5000 gwei _(source: celo_gas (free endpoint — no settlement), paid 0 — free endpoint — no settlement)_
 
 ## Policy
 

@@ -43,5 +43,32 @@
     "txHash": null,
     "mode": "live",
     "service": "corridor_fx"
+  },
+  {
+    "atIso": "2026-12-07T00:49:38.000Z",
+    "action": "data fetch:celo_price",
+    "amount": "0 USD₮",
+    "policyNote": "allowlist=0x000000000022D473030F116dDEE9F6B43aC78BA3; capLeft=0.1 USD₮; expiry=1796694167; free endpoint — no settlement",
+    "txHash": null,
+    "mode": "live",
+    "service": "celo_price"
+  },
+  {
+    "atIso": "2026-12-07T00:49:38.000Z",
+    "action": "data fetch:corridor_fx",
+    "amount": "0 USD₮",
+    "policyNote": "allowlist=0x000000000022D473030F116dDEE9F6B43aC78BA3; capLeft=0.1 USD₮; expiry=1796694167; free endpoint — no settlement",
+    "txHash": null,
+    "mode": "live",
+    "service": "corridor_fx"
+  },
+  {
+    "atIso": "2026-12-07T00:49:38.000Z",
+    "action": "data fetch:celo_gas",
+    "amount": "0 USD₮",
+    "policyNote": "allowlist=0x000000000022D473030F116dDEE9F6B43aC78BA3; capLeft=0.1 USD₮; expiry=1796694167; free endpoint — no settlement",
+    "txHash": null,
+    "mode": "live",
+    "service": "celo_gas"
   }
 ]
